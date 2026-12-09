@@ -1,5 +1,6 @@
 
 function love.load()
+  gameOver = false
   -- Player
   x, y = 400, 300
   playerRadius = 24
@@ -10,9 +11,14 @@ function love.load()
   laserY = 200
   laserWidth = 800
   laserHeight = 12
+  laserSpeed = 250
 end
 
 function love.update(dt)
+  if gameOver then
+    return
+  end
+
   if love.keyboard.isDown("left") then
     x = x - speed * dt
   end
@@ -31,6 +37,18 @@ function love.update(dt)
 
   x = math.max(playerRadius, math.min(x, love.graphics.getWidth() - playerRadius))
   y = math.max(playerRadius, math.min(y, love.graphics.getHeight() - playerRadius))
+
+  laserY = laserY + laserSpeed * dt
+  if laserY > love.graphics.getHeight() then
+    laserY = -laserHeight
+end
+
+  if x + playerRadius > laserX and
+    x - playerRadius < laserX + laserWidth and
+    y + playerRadius > laserY and
+    y - playerRadius < laserY + laserHeight then
+    gameOver = true
+  end
 end
 
 function love.draw()
