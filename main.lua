@@ -8,11 +8,11 @@ function love.load()
     playerRadius = 24
     speed = 200
 
-  -- power up
-  invincible = false
-  invincibleTimer = 0
-  powerUp = nil
-  powerUpSpawnTimer = 30
+    -- power up
+    invincible = false
+    invincibleTimer = 0
+    powerUp = nil
+    powerUpSpawnTimer = 30
 
     -- Lasers
     math.randomseed(os.time())
@@ -25,6 +25,15 @@ function love.load()
     circles = {}
     circleSpawnTimer = 0
     circleSpawnInterval = 2
+
+    -- Restart button
+    restartButton = {
+        width = 180,
+        height = 50
+    }
+
+    -- difficulty
+    difficulty = 1
 end
 
 -- Create a random laser
@@ -37,7 +46,7 @@ function spawnLaser()
     local laser = {
         width = laserWidth,
         height = laserHeight,
-        speed = math.random(200, 300),
+        speed = math.random(200, 300) * difficulty,
         direction = direction
     }
 
@@ -69,6 +78,34 @@ function spawnLaser()
     table.insert(lasers, laser)
 end
 
+-- restart game after died (boohoooo you died :C)
+function restartGame()
+    gameOver = false
+    score = 0
+
+    -- Difficulty
+    difficulty = 1
+    spawnInterval = 1.5
+    circleSpawnInterval = 2
+
+    -- player
+    x, y = love.graphics.getWidth() / 2, love.graphics.getHeight() / 2
+
+    -- powerup
+    invincible = false
+    invincibleTimer = 0
+    powerUp = nil
+    powerUpSpawnTimer = 30
+
+    -- laser
+    lasers = {}
+    spawnTimer = 0
+
+    --stupid circles that are annoying
+    circles = {}
+    circleSpawnTimer = 0
+end
+
 -- Create a warning circle
 function spawnCircle()
     local radius = math.random(20, 45)
@@ -86,11 +123,11 @@ function spawnCircle()
 end
 
 function spawnPowerUp()
-  powerUp = {
-    x = math.random(30, love.graphics.getWidth() - 30),
-    y = math.random(30, love.graphics.getHeight() - 30),
-    radius = 15
-  }
+    powerUp = {
+        x = math.random(30, love.graphics.getWidth() - 30),
+        y = math.random(30, love.graphics.getHeight() - 30),
+        radius = 15
+    }
 end
 
 function love.update(dt)
@@ -100,6 +137,11 @@ function love.update(dt)
 
     -- Score
     score = score + dt
+
+    -- difficulty (oh noes it getting difficult)
+    difficulty = math.min(1 + score / 60, 2)
+    spawnInterval = math.max(0.5, 1.5 - score / 100)
+    circleSpawnInterval = math.max(0.8, 2 - score / 100)
 
     -- Player movement
     if love.keyboard.isDown("left") then
@@ -124,35 +166,35 @@ function love.update(dt)
 
     -- powerup timer (insert invicible edit here)
     if invincible then
-      invincibleTimer = invincibleTimer - dt
+        invincibleTimer = invincibleTimer - dt
 
-      if invincibleTimer <= 0 then
-        invincible = false
-        powerUpSpawnTimer = 30
-      end
+        if invincibleTimer <= 0 then
+            invincible = false
+            powerUpSpawnTimer = 30
+        end
     end
 
     -- stupid power up appears and saves your life
     if not invincible and powerUp == nil then
-      powerUpSpawnTimer = powerUpSpawnTimer - dt
+        powerUpSpawnTimer = powerUpSpawnTimer - dt
 
-      if powerUpSpawnTimer <= 0 then
-        spawnPowerUp()
-      end
+        if powerUpSpawnTimer <= 0 then
+            spawnPowerUp()
+        end
     end
 
     -- collecting power up and be happy
     if powerUp then
-      -- you are hapy :D
-      local dx = x - powerUp.x
-      local dy = y - powerUp.y
-      local distance = math.sqrt(dx * dx + dy * dy)
+        -- you are hapy :D
+        local dx = x - powerUp.x
+        local dy = y - powerUp.y
+        local distance = math.sqrt(dx * dx + dy * dy)
 
-      if distance < playerRadius + powerUp.radius then
-        invincible = true
-        invincibleTimer = 5
-        powerUp = nil
-      end
+        if distance < playerRadius + powerUp.radius then
+            invincible = true
+            invincibleTimer = 5
+            powerUp = nil
+        end
     end
 
     -- Spawn lasers
@@ -169,13 +211,10 @@ function love.update(dt)
 
         if laser.direction == 1 then
             laser.y = laser.y + laser.speed * dt
-
         elseif laser.direction == 2 then
             laser.y = laser.y - laser.speed * dt
-
         elseif laser.direction == 3 then
             laser.x = laser.x + laser.speed * dt
-
         else
             laser.x = laser.x - laser.speed * dt
         end
@@ -187,11 +226,10 @@ function love.update(dt)
            laser.y + laser.height < 0 then
 
             table.remove(lasers, i)
-
         else
             -- Laser collision
             if not invincible and
-              x + playerRadius > laser.x and
+               x + playerRadius > laser.x and
                x - playerRadius < laser.x + laser.width and
                y + playerRadius > laser.y and
                y - playerRadius < laser.y + laser.height then
@@ -254,13 +292,7 @@ function love.draw()
     love.graphics.setColor(1, 0, 0)
 
     for i, laser in ipairs(lasers) do
-        love.graphics.rectangle(
-            "fill",
-            laser.x,
-            laser.y,
-            laser.width,
-            laser.height
-        )
+        love.graphics.rectangle("fill", laser.x, laser.y, laser.width, laser.height)
     end
 
     -- Warning circles
@@ -283,13 +315,7 @@ function love.draw()
         love.graphics.circle("fill", powerUp.x, powerUp.y, powerUp.radius)
 
         love.graphics.setColor(1, 1, 1)
-        love.graphics.printf(
-            "I",
-            powerUp.x - 10,
-            powerUp.y - 9,
-            20,
-            "center"
-        )
+        love.graphics.printf("I", powerUp.x - 10, powerUp.y - 9, 20, "center")
     end
 
     -- Score
@@ -299,22 +325,44 @@ function love.draw()
 
     if invincible then
         love.graphics.setColor(0, 0.9, 1)
-        love.graphics.print(
-            "INVINCIBLE: " .. math.ceil(invincibleTimer),
-            10,
-            40
-        )
+        love.graphics.print("INVINCIBLE: " .. math.ceil(invincibleTimer), 10, 40)
     end
+
+    -- diffculty display
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.print("Difficulty: " .. string.format("%.1f", difficulty) .. "x", 10, 70)
 
     -- Game Over
     if gameOver then
+        love.graphics.setColor(0, 0, 0, 0.7)
+        love.graphics.rectangle("fill", 0, 0, love.graphics.getWidth(), love.graphics.getHeight())
+
+        love.graphics.setColor(1, 1, 1)
         love.graphics.setFont(love.graphics.newFont(36))
 
         love.graphics.printf(
             "GAME OVER",
             0,
-            love.graphics.getHeight() / 2 - 25,
+            love.graphics.getHeight() / 2 - 60,
             love.graphics.getWidth(),
+            "center"
+        )
+
+        -- Restart button
+        local buttonX = love.graphics.getWidth() / 2 - restartButton.width / 2
+        local buttonY = love.graphics.getHeight() / 2 + 10
+
+        love.graphics.setColor(0, 0.7, 0.9)
+        love.graphics.rectangle("fill", buttonX, buttonY, restartButton.width, restartButton.height, 10, 10)
+
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.setFont(love.graphics.newFont(22))
+
+        love.graphics.printf(
+            "RESTART",
+            buttonX,
+            buttonY + 12,
+            restartButton.width,
             "center"
         )
     end
@@ -325,5 +373,20 @@ end
 function love.keypressed(key)
     if key == "escape" then
         love.event.quit()
+    end
+end
+
+function love.mousepressed(x, y, button)
+    if button == 1 and gameOver then
+        local buttonX = love.graphics.getWidth() / 2 - restartButton.width / 2
+        local buttonY = love.graphics.getHeight() / 2 + 10
+
+        if x >= buttonX and
+           x <= buttonX + restartButton.width and
+           y >= buttonY and
+           y <= buttonY + restartButton.height then
+
+            restartGame()
+        end
     end
 end
